@@ -1,2 +1,15 @@
-Date,Task,Status,Category
-2026-01-27,Yoga Class ,Pending,Personal
+Date,Deadline,Task,Category,Priority,Notes,Status
+2026-01-27,2026-01-27,Yoga,Learning,High,"Have to attend
+
+
+
+
+
+
+
+
+
+",Pending
+2026-01-27,2026-01-28,Call AltFiber,Personal,High,,Pending
+2026-01-27,2026-02-09,Novel,Learning,Medium,Complete reading the curse of Hollister house,Pending
+2026-01-27,2026-02-03,Portfolio,Learning,High,Build Portfolio neatly,Pending
