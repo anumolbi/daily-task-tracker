@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 import os
-import requests  # This handles the Telegram connection
+import requests  # Handles the Telegram connection
 from datetime import date
 
 # --- CONFIGURATION ---
@@ -12,12 +12,13 @@ st.title("📊 Analyst Master Tracker")
 # --- 1. LOAD & SETUP DATA ---
 def load_data():
     if not os.path.exists(CSV_FILE):
+        # Create the Master Schema if file doesn't exist
         df = pd.DataFrame(columns=["Date", "Deadline", "Task", "Category", "Priority", "Notes", "Status"])
         df.to_csv(CSV_FILE, index=False)
         return df
     else:
         df = pd.read_csv(CSV_FILE)
-        # Fix date column type
+        # Fix date column type: Convert strings to actual Date objects
         if 'Deadline' in df.columns:
             df['Deadline'] = pd.to_datetime(df['Deadline'], errors='coerce').dt.date
         return df
@@ -35,7 +36,10 @@ def send_telegram(token, chat_id, dataframe):
     msg = [f"🚀 *DAILY BRIEFING* ({date.today()})\n"]
     for _, row in pending.iterrows():
         icon = "🔴" if row['Priority'] == "High" else "⚪"
-        line = f"{icon} *{row['Task']}*\n   📅 Due: {row['Deadline']}"
+        # Handle cases where deadline might be NaT (Not a Time)
+        deadline_str = row['Deadline'] if pd.notna(row['Deadline']) else "No Date"
+        
+        line = f"{icon} *{row['Task']}*\n   📅 Due: {deadline_str}"
         msg.append(line)
     
     final_text = "\n".join(msg)
@@ -85,11 +89,18 @@ with st.sidebar:
 
     st.divider()
     
-    # TELEGRAM SECTION
+    # --- TELEGRAM SECTION (UPDATED FOR CLOUD SECRETS) ---
     st.header("📲 Mobile Sync")
-    # Using password type so it hides characters on screen
-    tg_token = st.text_input("Bot Token", type="password", help="Get this from @BotFather")
-    tg_chat = st.text_input("Chat ID", help="Get this from @userinfobot")
+    
+    # 1. Try to get keys from Cloud Secrets
+    # We use .get() so it doesn't crash if you run it locally without secrets
+    # It checks if secrets exist; if not, it returns an empty string ""
+    secret_token = st.secrets.get("TG_TOKEN", "") if "TG_TOKEN" in st.secrets else ""
+    secret_chat = st.secrets.get("TG_CHAT_ID", "") if "TG_CHAT_ID" in st.secrets else ""
+
+    # 2. Create the inputs, but pre-fill them with the secrets!
+    tg_token = st.text_input("Bot Token", value=secret_token, type="password")
+    tg_chat = st.text_input("Chat ID", value=secret_chat)
     
     if st.button("Send to Telegram"):
         if tg_token and tg_chat:
@@ -99,7 +110,7 @@ with st.sidebar:
             else:
                 st.success(result)
         else:
-            st.warning("Please enter Token and Chat ID!")
+            st.warning("Keys missing! Check Secrets or type them manually.")
 
 # --- 3. DASHBOARD ---
 tab1, tab2 = st.tabs(["📋 Manage Tasks", "📈 Analyst Dashboard"])
